@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Tacked.App/Tacked.App.csproj" />
+    <Project Path="src/Tacked.Core/Tacked.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Tacked.Tests/Tacked.Tests.csproj" />
+  </Folder>
+</Solution>
