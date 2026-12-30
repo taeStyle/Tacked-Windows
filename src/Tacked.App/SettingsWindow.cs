@@ -93,8 +93,8 @@ sealed class SettingsWindow : Window
         var delay = Pick(AppSettings.Delays, S.Delay, d => T($"{d}초", $"{d} s"), v => { S.Delay = v; App.Save(); });
         page.Children.Add(Card(
             Row(T("영역을 고르면", "When you pick an area"),
-                S.After == AfterCapture.Toolbar ? T("툴바에서 Enter로 복사, Ctrl+S로 저장해요. 표시 도구는 숫자 키 1–6으로 골라요.",
-                                                    "In the toolbar, Enter copies and Ctrl+S saves. Number keys 1–6 pick a markup tool.") : null, after),
+                S.After == AfterCapture.Toolbar ? T("고른 영역은 바로 복사돼요. 편집한 뒤에는 Ctrl+S로 저장하고 복사하거나, Enter로 복사만 해요. 표시 도구는 숫자 키 1–6으로 골라요.",
+                                                    "The area is copied right away. After editing, Ctrl+S saves and copies, Enter only copies. Number keys 1–6 pick a markup tool.") : null, after),
             Row(T("고르는 동안 화면 멈추기", "Freeze the screen while picking"),
                 S.FreezeScreen ? T("단축키를 누른 순간의 화면을 찍어요. 영상은 멈춘 채로 보여요.",
                                    "Captures the screen at the moment you press the shortcut. Videos stay paused.")

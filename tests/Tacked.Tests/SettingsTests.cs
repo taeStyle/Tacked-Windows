@@ -19,6 +19,7 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(LangChoice.Auto, s.Language);
         Assert.Equal(AfterCapture.Toolbar, s.After);
         Assert.False(s.FreezeScreen);
+        Assert.False(s.HideEditNotice);
         Assert.Equal(ImageFormat.Png, s.Format);
         Assert.Equal(3, s.Delay);
         Assert.True(s.SystemAudio);
@@ -66,7 +67,7 @@ public sealed class SettingsTests : IDisposable
     public void Save_and_load_round_trip()
     {
         var store = new SettingsStore(FilePath);
-        var s = new AppSettings { Language = LangChoice.En, After = AfterCapture.CopyAndSave, Format = ImageFormat.Jpg, Delay = 10, Fps = 60, Microphone = true, Welcomed = true };
+        var s = new AppSettings { Language = LangChoice.En, After = AfterCapture.CopyAndSave, Format = ImageFormat.Jpg, Delay = 10, Fps = 60, Microphone = true, Welcomed = true, HideEditNotice = true };
         s.SetShortcut(ActionKind.Record, null);
         s.SetShortcut(ActionKind.FullScreen, Shortcut.Parse("Ctrl+Shift+F1"));
         store.Save(s);
@@ -81,6 +82,7 @@ public sealed class SettingsTests : IDisposable
         Assert.Equal(60, back.Fps);
         Assert.True(back.Microphone);
         Assert.True(back.Welcomed);
+        Assert.True(back.HideEditNotice);
         Assert.Null(back.GetShortcut(ActionKind.Record));
         Assert.Equal(Shortcut.Parse("Ctrl+Shift+F1"), back.GetShortcut(ActionKind.FullScreen));
         Assert.Equal(Shortcut.Parse("Ctrl+Alt+A"), back.GetShortcut(ActionKind.Capture));

@@ -1,12 +1,13 @@
 // 3단계 편집 화면(맥 Editor.swift). 찍은 영역 자리에 그 그림을 그대로 놓고, 둘레는 어둡게 덮고, 영역 옆에 툴바를 띄운다.
 // 영역이 걸친 모니터 하나를 덮는 창 하나로 그린다. 표시 좌표는 그림 픽셀이고, 화면에는 1/배율로 그린다.
-// 키: Esc 닫기(글자 입력 중이면 입력만 취소) · Enter·Ctrl+C 복사 · Ctrl+S 저장 · Ctrl+Z 되돌리기 · P 핀 · T 글자 추출 · 1~6 도구.
+// 키: Esc 닫기(글자 입력 중이면 입력만 취소) · Enter·Ctrl+C 복사 · Ctrl+S 저장하고 복사 · Ctrl+Z 되돌리기 · P 핀 · T 글자 추출 · 1~6 도구.
 using System;
 using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Tacked.Core;
 using static Tacked.App.Native;
 using Bitmap = System.Drawing.Bitmap;
@@ -27,6 +28,10 @@ sealed class EditWindow : ScreenWindow
     readonly List<ColorDot> dots = [];
     TextBox? typing;
     Point typingAt;   // 그림 픽셀
+    readonly Grid root = new();
+    EditNotice? notice;
+    Point noticeAt;   // 안내를 띄운 클릭 자리(그림 픽셀)
+    bool noticed;     // 이 캡처에서 안내를 확인했는지
     bool closed;
 
     EditWindow(Bitmap image, PxRect area, PxRect screen, AppSettings s) : base(screen)
@@ -36,10 +41,9 @@ sealed class EditWindow : ScreenWindow
         editor = new Editor(image, ScaleAt(screen.X + screen.W / 2, screen.Y + screen.H / 2));
         Title = "Tacked editor";
         surface = new Surface(this);
-        var grid = new Grid();
-        grid.Children.Add(surface);
-        grid.Children.Add(layer);
-        Content = grid;
+        root.Children.Add(surface);
+        root.Children.Add(layer);
+        Content = root;
         toolbar = BuildToolbar();
         layer.Children.Add(toolbar);
 
@@ -65,6 +69,8 @@ sealed class EditWindow : ScreenWindow
         var keys = App.Current.HotKeys;
         keys.Grab(VK_ESCAPE, w.Escape);
         keys.Grab(0x0D, w.Enter);
+        // 화면이 먼저 그려진 다음, 고른 그림을 바로 붙여넣을 수 있게 복사해 둔다
+        w.Dispatcher.BeginInvoke(() => { if (!w.closed) Output.CopyOriginal(w.editor.Image); }, DispatcherPriority.Background);
     }
 
     /// 그림의 왼쪽 위(이 창의 WPF 좌표).
@@ -144,7 +150,49 @@ sealed class EditWindow : ScreenWindow
             new Box(visible.X, visible.Y, visible.Width, visible.Height), new Box(0, 0, full.Width, full.Height));
         Canvas.SetLeft(toolbar, Math.Round(x));
         Canvas.SetTop(toolbar, Math.Round(y));
+        PlaceNotice();
         surface.InvalidateVisual();
+    }
+
+    // ── 저장 안내 ──────────────────────────────────────────
+
+    /// 첫 편집 전에: 편집한 뒤에는 저장해야 한다고 알린다. 확인하면 번호와 글자는 누른 자리(p)에 바로 넣는다.
+    void ShowNotice(Point p)
+    {
+        noticeAt = p;
+        notice = new EditNotice(ConfirmNotice);
+        root.Children.Add(notice);
+        PlaceNotice();
+    }
+
+    void PlaceNotice()
+    {
+        if (notice == null) return;
+        var size = notice.CardSize();
+        var (x, y) = EditMath.NoticeOrigin(size.Width, size.Height,
+            new Box(Canvas.GetLeft(toolbar), Canvas.GetTop(toolbar), toolbar.DesiredSize.Width, toolbar.DesiredSize.Height),
+            new Box(0, 0, ActualWidth, ActualHeight));
+        notice.MoveTo(Math.Round(x), Math.Round(y));
+    }
+
+    void ConfirmNotice()
+    {
+        if (notice is not { } n) return;
+        noticed = true;
+        if (n.Hide)
+        {
+            settings.HideEditNotice = true;
+            App.Current.Save();
+        }
+        CloseNotice();
+        PlaceMark(noticeAt);
+    }
+
+    void CloseNotice()
+    {
+        root.Children.Remove(notice);
+        notice = null;
+        Focus();
     }
 
     void SetTool(Tool t)
@@ -175,15 +223,10 @@ sealed class EditWindow : ScreenWindow
         if (typing != null) { CommitText(); return; }   // 다른 곳을 누르면 글자를 확정한다
         if (!ImageRect.Contains(local)) return;
         var p = ToImage(local);
+        if (!noticed && !settings.HideEditNotice) { ShowNotice(p); return; }
+        if (PlaceMark(p)) return;
         switch (editor.Tool)
         {
-            case Tool.Text:
-                BeginText(p);
-                return;
-            case Tool.Number:
-                editor.Marks.Add(new Mark { Tool = Tool.Number, Color = editor.Color, Points = [p], Number = editor.NextNumber });
-                surface.InvalidateVisual();
-                return;
             case Tool.Highlight:
                 editor.Drawing = new Mark { Tool = Tool.Highlight, Color = editor.Color, Points = [p] };
                 break;
@@ -193,6 +236,23 @@ sealed class EditWindow : ScreenWindow
         }
         surface.CaptureMouse();
         surface.InvalidateVisual();
+    }
+
+    /// 한 번 눌러서 넣는 표시(번호, 글자)면 넣고 true. 끌어서 그리는 도구면 false.
+    bool PlaceMark(Point p)
+    {
+        switch (editor.Tool)
+        {
+            case Tool.Text:
+                BeginText(p);
+                return true;
+            case Tool.Number:
+                editor.Marks.Add(new Mark { Tool = Tool.Number, Color = editor.Color, Points = [p], Number = editor.NextNumber });
+                surface.InvalidateVisual();
+                return true;
+            default:
+                return false;
+        }
     }
 
     void Moved(Point local)
@@ -278,13 +338,15 @@ sealed class EditWindow : ScreenWindow
 
     void Escape()
     {
-        if (typing != null) CancelText();
+        if (notice != null) CloseNotice();
+        else if (typing != null) CancelText();
         else Cancel();
     }
 
     void Enter()
     {
-        if (typing != null) CommitText();
+        if (notice != null) ConfirmNotice();
+        else if (typing != null) CommitText();
         else Finish(Result.Copy);
     }
 
@@ -292,6 +354,13 @@ sealed class EditWindow : ScreenWindow
     {
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         bool ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
+        if (notice != null)   // 안내가 떠 있으면 Enter 는 확인, Esc 는 닫기, 나머지는 막는다
+        {
+            e.Handled = true;
+            if (key == Key.Enter) ConfirmNotice();
+            else if (key == Key.Escape) CloseNotice();
+            return;
+        }
         if (typing != null)
         {
             if (key == Key.Enter) { e.Handled = true; CommitText(); }
@@ -317,6 +386,43 @@ sealed class EditWindow : ScreenWindow
     // ── 끝내기 ──────────────────────────────────────────
 
     enum Result { Copy, Save, Pin, Ocr }
+
+    /// 시험 모드에서만 쓴다: 번호 도구로 영역을 눌러 안내를 띄우고 동작을 차례로 확인한다. 안내 그림은 notice.png 로 남긴다.
+    internal void TestNotice()
+    {
+        static void Check(string what, bool ok) => Log.Write($"test: {(ok ? "ok" : "FAIL")} {what}");
+        settings.HideEditNotice = false;
+        var at = FromImage(new Point(60, 60));
+        SetTool(Tool.Number);
+        Check("picking a tool shows nothing", notice == null);
+        Down(at);
+        Check("first click shows the notice, no mark", notice != null && editor.Marks.Count == 0);
+        UpdateLayout();
+        if (notice != null && Output.TestFolder is { } folder)
+        {
+            var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Ceiling(ActualWidth * K), (int)Math.Ceiling(ActualHeight * K), 96 * K, 96 * K, PixelFormats.Pbgra32);
+            bmp.Render(root);
+            var png = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
+            using var f = System.IO.File.Create(System.IO.Path.Combine(folder, "notice.png"));
+            png.Save(f);
+        }
+        Escape();
+        Check("Esc closes only the notice", notice == null && !closed && editor.Marks.Count == 0);
+        Down(at);
+        Enter();
+        Check("Enter confirms and places the number", notice == null && !closed && editor.Marks.Count == 1 && (editor.Marks[0].Points[0] - new Point(60, 60)).Length < 1);
+        Down(at);
+        Check("second click goes straight through", notice == null && editor.Marks.Count == 2);
+        noticed = false;
+        SetTool(Tool.Text);
+        Down(at);
+        if (notice != null) notice.Hide = true;
+        Enter();
+        Check("text box opens, choice remembered", typing != null && settings.HideEditNotice);
+        CancelText();
+        editor.Marks.Clear();
+    }
 
     /// 시험 모드에서만 쓴다: 도구마다 표시를 하나씩 넣고 복사한다.
     internal void TestMarks()
@@ -351,7 +457,7 @@ sealed class EditWindow : ScreenWindow
         switch (r)
         {
             case Result.Copy: using (img) Hud.Show(Output.Deliver(img, settings, copy: true, save: false)); break;
-            case Result.Save: using (img) Hud.Show(Output.Deliver(img, settings, copy: false, save: true)); break;
+            case Result.Save: using (img) Hud.Show(Output.Deliver(img, settings, copy: true, save: true)); break;
             case Result.Pin: Pins.Open(img, at.X, at.Y); break;
             case Result.Ocr: Ocr.Run(img); break;
         }

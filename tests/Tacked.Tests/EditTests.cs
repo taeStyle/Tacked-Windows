@@ -29,6 +29,19 @@ public sealed class EditTests
     }
 
     [Fact]
+    public void Notice_never_covers_the_toolbar()
+    {
+        var (x, y) = EditMath.NoticeOrigin(356, 130, new Box(200, 300, 500, 36), Screen);
+        Assert.Equal((344.0, 344.0), (x, y));                       // 아래, 오른쪽 끝 맞춤
+
+        (_, y) = EditMath.NoticeOrigin(356, 130, new Box(200, 674, 500, 36), Screen);
+        Assert.Equal(674 - 130 - 8, y);                             // 자리가 없으면 위
+
+        (x, _) = EditMath.NoticeOrigin(356, 130, new Box(4, 300, 100, 36), Screen);
+        Assert.Equal(4, x);
+    }
+
+    [Fact]
     public void Panel_is_centered_under_the_area()
     {
         var (x, y) = EditMath.PanelOrigin(200, 40, new Box(100, 100, 400, 200), Screen);
@@ -105,6 +118,7 @@ public sealed class EditTests
         try
         {
             Assert.Equal("사각형 (1)", EditText.ToolTip(Tool.Rect));
+            Assert.Contains("Ctrl+S", EditText.NoticeBody);
             Assert.Equal("형광펜 (6)", EditText.ToolTip(Tool.Highlight));
             Assert.Equal("글자 12자를 복사했어요", OcrText.Copied(12));
             Assert.Equal("녹화를 저장했어요 · 1:05", RecordText.Saved(65.4));

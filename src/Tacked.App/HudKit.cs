@@ -16,6 +16,7 @@ static class HudKit
     public static readonly Brush Selected = Frozen(Color.FromArgb(0x38, 0xFF, 0xFF, 0xFF));   // 흰색 .22
     public static readonly Brush Fore = Brushes.White;
     public static readonly Brush Orange = Frozen(Color.FromRgb(0xFF, 0x9E, 0x40));              // (1,.62,.25)
+    public static readonly Brush Blue = Frozen(Color.FromRgb(0x00, 0x7A, 0xFF));
     public static readonly Brush Red = Frozen(Color.FromRgb(0xFF, 0x3B, 0x30));
     public static readonly Brush StopRed = Frozen(Color.FromRgb(0xFF, 0x4D, 0x45));            // (1,.3,.27)
     public static readonly Brush Yellow = Frozen(Color.FromRgb(0xFF, 0xCC, 0x00));

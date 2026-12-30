@@ -27,6 +27,9 @@ public sealed class AppSettings
     /// 마지막으로 고른 영역(물리 픽셀). 캡처 중 D 로 다시 찍는다.
     public PxRect? LastArea { get; set; }
 
+    /// 편집을 시작할 때 뜨는 저장 안내를 "앞으로 보지 않기"로 껐는지.
+    public bool HideEditNotice { get; set; }
+
     // 녹화
     public bool SystemAudio { get; set; } = true;
     public bool Microphone { get; set; }

@@ -88,6 +88,15 @@ public static class EditMath
         return (x, y);
     }
 
+    /// 저장 안내 자리: 툴바 아래 8, 넘치면 툴바 위 8. 툴바의 저장 단추를 가리지 않는다.
+    public static (double X, double Y) NoticeOrigin(double w, double h, Box toolbar, Box b)
+    {
+        double y = toolbar.Bottom + 8;
+        if (y + h > b.Bottom - 4) y = toolbar.Y - h - 8;
+        double x = Math.Clamp(toolbar.Right - w, b.X + 4, Math.Max(b.X + 4, b.Right - w - 4));
+        return (x, y);
+    }
+
     /// 녹화 조작판 자리: 영역 아래 가운데(12), 안 되면 위, 그것도 안 되면 영역 안쪽 아래.
     public static (double X, double Y) PanelOrigin(double w, double h, Box r, Box b)
     {
@@ -168,8 +177,15 @@ public static class EditText
     public static string Pin => L.T("화면에 띄워 두기 (P)", "Pin to Screen (P)");
     public static string Ocr => L.T("텍스트 추출 (T)", "Extract Text (T)");
     public static string Close => L.T("닫기 (Esc)", "Close (Esc)");
-    public static string Save => L.T("파일로 저장 (Ctrl+S)", "Save to File (Ctrl+S)");
+    public static string Save => L.T("파일로 저장하고 복사 (Ctrl+S)", "Save to File and Copy (Ctrl+S)");
     public static string Copy => L.T("클립보드에 복사 (Enter)", "Copy to Clipboard (Enter)");
+
+    // 처음 편집할 때 뜨는 저장 안내
+    public static string NoticeTitle => L.T("편집한 뒤에는 저장 버튼을 눌러 주세요", "Press Save when you finish editing");
+    public static string NoticeBody => L.T("지금 클립보드에는 편집 전 그림이 있어요. 메뉴의 저장(Ctrl+S)을 누르면 편집한 그림이 파일로 저장되고 클립보드에도 복사돼요.",
+                                           "The clipboard has the picture without your edits. Save (Ctrl+S) in the toolbar saves the edited picture to a file and copies it too.");
+    public static string NoticeHide => L.T("앞으로 보지 않기", "Don't show this again");
+    public static string NoticeOk => L.T("확인", "OK");
 }
 
 public static class PinText

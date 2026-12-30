@@ -50,6 +50,17 @@ static class Output
         return CaptureText.Delivered(img.Width, img.Height, copied, saved, copyFailed);
     }
 
+    /// 영역을 고르자마자 편집 전 그림을 복사해 둔다. 잘 되면 조용히 넘어가고, 안 되면 한 줄로 알린다.
+    public static void CopyOriginal(Bitmap img)
+    {
+        try { Copy(img); Log.Write($"auto copied {img.Width}x{img.Height}"); }
+        catch (Exception e)
+        {
+            Log.Write("auto copy failed: " + e.Message);
+            Hud.Show(CaptureText.Delivered(img.Width, img.Height, false, null, copyFailed: true));
+        }
+    }
+
     /// 클립보드에 비트맵과 PNG 를 함께 올린다. PNG 를 읽는 앱(브라우저, 오피스)은 그쪽을 쓴다.
     static void Copy(Bitmap img)
     {

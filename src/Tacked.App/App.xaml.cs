@@ -90,7 +90,8 @@ public partial class App : Application
             var steps = new Action[]
             {
                 () => EditWindow.Open(new System.Drawing.Bitmap(uiPath), area, Settings),
-                () => { Log.Write("test: edit open=" + (EditWindow.Current != null)); EditWindow.Current?.TestMarks(); },
+                () => { Log.Write("test: edit open=" + (EditWindow.Current != null)); EditWindow.Current?.TestNotice(); },
+                () => EditWindow.Current?.TestMarks(),
                 () => Pins.Open(new System.Drawing.Bitmap(uiPath), 400, 400),
                 () => { Log.Write("test: pins=" + Pins.Count); Pins.CloseAll(); },
                 () => RecordSetup.Open(area, Settings),
