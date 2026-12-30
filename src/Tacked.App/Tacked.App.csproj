@@ -16,7 +16,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Product>Tacked</Product>
     <Company>itchworks</Company>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Description>Tacked — 화면 캡처, 표시, 핀, 녹화</Description>
     <!-- exe 하나로 낼 때 -->
     <RuntimeIdentifier Condition="'$(Configuration)' == 'Release'">win-x64</RuntimeIdentifier>
