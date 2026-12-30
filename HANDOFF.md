@@ -2,18 +2,31 @@
 
 맥용 Tacked와 같은 캡처 앱을 Windows 11용으로 만든다. 이 문서만 읽고 시작할 수 있게 정리했다.
 
-## 지금 상태와 이어서 할 일 (2026-12-30)
+## 지금 상태와 이어서 할 일 (2026-12-31)
 
-- **정식 버전:** 0.1.0 (`main`). 아래 "단계"의 1~6은 모두 끝났다.
-- **작업 중:** 0.2.0 (`taeStyle/Dev-App` 브랜치). 맥 1.1에 넣은 기능을 똑같이 넣었다.
+- **정식 버전:** 0.2.0 (`main`). 아래 "단계"의 1~6과 맥 1.1에 넣은 기능이 모두 들어 있다. [v0.2.0 릴리스](https://github.com/taeStyle/Tacked-Windows/releases/tag/v0.2.0)와 사이트에 반영했다.
   - 영역을 고르면 편집 전 그림을 바로 클립보드에 복사한다(`EditWindow.Open` → `Output.CopyOriginal`).
   - 캡처마다 처음 영역을 눌러 편집하려 할 때 저장 안내를 띄운다(`EditNotice.cs`). "앞으로 보지 않기"는 설정 `HideEditNotice`에 남는다.
   - 저장(Ctrl+S)하면 파일로 저장하고 클립보드도 편집본으로 바꾼다.
-- **확인한 것:** 맥에서 단위 시험 62개 통과, 앱 컴파일(경고 없음). **Windows에서 실행한 적은 아직 없다.**
+- **Windows에서 확인한 것:** 단위 시험 62개, 배포용 빌드의 화면 시험(`test: ok` 6줄, 오류 없음), 안내 카드 모양, 단축키 두 개 등록.
+- **확인 기록이 없는 것:** 아래 "직접 확인할 것". 화면 시험은 실제 클립보드와 Ctrl+S 저장을 거치지 않는다.
 
-### 1. Windows에서 실행해 확인한다
+### 남은 일
 
-자동 확인: 아래를 실행하면 화면이 차례로 떴다 닫힌다. 약 12초 뒤 로그에 `test: ui done`이 남는다. 그림은 520×120 이상의 아무 PNG나 쓰되, 개인 정보가 없는 것으로 고른다.
+- [ ] 아래 "직접 확인할 것"을 0.2.0에서 확인한다. 문제가 있으면 고쳐서 0.2.1로 낸다.
+- [ ] 시험판 `v0.2.0-test1` 릴리스와 태그를 정리한다(삭제하기 전에 사용자에게 확인한다).
+
+직접 확인할 것(이전 버전이 켜져 있으면 먼저 종료한다):
+
+- [ ] 영역을 고른 뒤 바로 붙여넣으면 원본이 나온다
+- [ ] 번호 도구로 영역을 클릭하면 안내가 뜨고, 확인하면 그 자리에 번호가 들어간다
+- [ ] 안내 카드 모양이 괜찮고 툴바를 가리지 않는다
+- [ ] 저장한 뒤 붙여넣으면 편집한 그림이 나오고 파일도 생긴다
+- [ ] "앞으로 보지 않기"를 체크하면 앱을 다시 켜도 안내가 뜨지 않는다
+
+### 화면 시험 하는 법
+
+아래를 실행하면 화면이 차례로 떴다 닫힌다. 약 12초 뒤 로그에 `test: ui done`이 남는다. 그림은 520×120 이상의 아무 PNG나 쓰되, 개인 정보가 없는 것으로 고른다.
 
 ```powershell
 dotnet test Tacked.slnx
@@ -22,26 +35,18 @@ New-Item -ItemType Directory -Force $env:TACKED_OUT | Out-Null
 dotnet run --project src\Tacked.App
 ```
 
-- `%LOCALAPPDATA%\Tacked\Tacked.log`에 `test: ok`가 6줄 있고 `test: FAIL`과 `error:`가 없어야 한다.
+- `%LOCALAPPDATA%\Tacked\Tacked.log`의 이번 실행분(마지막 `start` 줄 아래)에 `test: ok`가 6줄 있고 `test: FAIL`과 `error:`가 없어야 한다. 이전 실행의 기록도 같은 파일에 남아 있다.
+- 평소 쓰는 Tacked가 켜져 있으면 단축키 등록이 실패(1409)로 남는다. 시험 결과와는 상관없다.
 - `$env:TACKED_OUT\notice.png`에서 안내 카드의 모양과 자리를 본다.
 - 끝나면 트레이에서 앱을 종료하고, 두 환경 변수와 시험 폴더를 지운다.
 
-사용자가 직접 확인할 것(시험판: [v0.2.0-test1](https://github.com/taeStyle/Tacked-Windows/releases/tag/v0.2.0-test1). 켜져 있는 Tacked를 먼저 종료한다):
-
-- [ ] 영역을 고른 뒤 바로 붙여넣으면 원본이 나온다
-- [ ] 번호 도구로 영역을 클릭하면 안내가 뜨고, 확인하면 그 자리에 번호가 들어간다
-- [ ] 안내 카드 모양이 괜찮고 툴바를 가리지 않는다
-- [ ] 저장한 뒤 붙여넣으면 편집한 그림이 나오고 파일도 생긴다
-- [ ] "앞으로 보지 않기"를 체크하면 앱을 다시 켜도 안내가 뜨지 않는다
-
-### 2. 모두 통과하면 0.2.0을 낸다
+### 새 버전을 내는 순서
 
 릴리스, 사이트 배포, 시험판 삭제는 하기 전에 사용자에게 확인한다.
 
-1. `Tacked.App.csproj`의 `Version`을 0.2.0으로 올리고 `main`에 합쳐 올린다.
-2. README의 "배포용 파일 만들기"대로 exe를 만들어 `Tacked-0.2.0-win-x64.zip`으로 묶고 `v0.2.0` 릴리스를 만든다(설명 형식은 v0.1.0을 따른다. SHA-256 포함).
-3. 사이트 저장소(`taeStyle/site`)에서 Windows 내려받기 링크와 버전을 고친다: `public/index.html`, `public/tacked.html`, `public/en/`의 같은 두 파일, `tools/build_index.py`. `main`에 올리면 자동으로 배포되는 것으로 보이니 올린 뒤 운영 사이트에서 확인한다.
-4. 시험판 `v0.2.0-test1` 릴리스와 태그를 정리한다.
+1. `Tacked.App.csproj`와 `app.manifest`의 버전을 올리고 `main`에 합쳐 올린다.
+2. README의 "배포용 파일 만들기"대로 exe를 만들어 `Tacked-x.y.z-win-x64.zip`(안에는 `Tacked.exe`만)으로 묶고 릴리스를 만든다. 설명 형식은 v0.2.0을 따르고 SHA-256을 넣는다.
+3. 사이트 저장소(`taeStyle/site`)에서 Windows 내려받기 링크와 버전을 고친다: `public/index.html`, `public/tacked.html`, `public/en/`의 같은 두 파일, `tools/build_index.py`, `public/sitemap.xml`의 날짜. `main`에 올리면 Cloudflare Pages가 자동으로 배포한다. 올린 뒤 운영 사이트에서 확인한다.
 
 ## 두 PC에서 작업하기
 
